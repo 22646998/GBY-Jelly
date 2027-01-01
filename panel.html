@@ -1,0 +1,311 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' blob: data:; connect-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>GBY-Jelly</title>
+<style>
+:root{
+ color-scheme:light dark;
+ --bg:#fff;--txt:#222;--sub:#747474;--muted:#525252;--line:#ededed;
+ --soft:#f2f2f2;--hover:#eaeaea;--on:#fff;--btn:#535eff;--well:#fafafa;
+ --accent:#454fdf;--tint:#edeeff;--ring:#535eff;--warn:#b64a20;--success:#128061;
+ --gutter:16px;--field:25px;--radius:8px;
+ --digits:11px/1.25 ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --bg:#232429;--txt:#f3f3f3;--sub:#aaa;--muted:#d1d1d3;--line:#373940;
+  --soft:#35363b;--hover:#424349;--on:#55565c;--well:#1d1e22;
+  --accent:#b9beff;--tint:#393d68;--ring:#949cff;--warn:#ffb38e;--success:#76dbbd;
+ }
+}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--txt);font:11.5px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit;outline:0;border:0;padding:0;margin:0;background:none;min-width:0}
+button,input[type=range],input[type=color],input[type=checkbox],select{cursor:pointer}
+button{display:flex;align-items:center;justify-content:center;border-radius:var(--radius);white-space:nowrap}
+button svg{flex:none}
+button:where(:hover:enabled){background-color:var(--hover)}
+button:active:enabled{opacity:.72}
+button:disabled,select:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:1.5px solid var(--ring);outline-offset:-1.5px}
+input,textarea{user-select:text;-webkit-user-select:text;accent-color:var(--btn)}
+input::placeholder,textarea::placeholder{color:var(--sub)}
+input[type=number]{font:var(--digits);appearance:textfield}
+input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{display:none;-webkit-appearance:none}
+input[type=range]{min-width:0;width:100%;height:18px}
+h2,strong{font-weight:600}
+h2{font-size:11.5px;margin:0}
+.row,.line{display:flex;align-items:center;justify-content:space-between;min-width:0;gap:6px}
+#workspace,#daily,#rows,#list{scrollbar-width:thin;scrollbar-color:#8884 transparent}
+
+/* Sketch inspector */
+#dock{height:100%;width:100%;background:var(--bg);border-left:1px solid var(--line);display:flex;flex-direction:column;position:relative}
+#header{height:34px;display:flex;align-items:center;flex:none;gap:2px;padding:0 calc(var(--gutter) - 5px) 0 var(--gutter)}
+#header strong{margin-right:auto;white-space:nowrap}
+#header button{width:24px;height:24px;color:var(--sub);border-radius:7px}
+#header button:hover,#header button[aria-expanded=true]{background:var(--soft);color:var(--txt)}
+#header svg{width:15px;height:15px}
+#fold svg{width:14px;height:14px}
+#menu{position:absolute;top:30px;right:10px;z-index:11;min-width:150px;max-height:calc(100% - 42px);overflow:auto;padding:4px;border-radius:12px;box-shadow:0 6px 22px #0002,0 1px 4px #0001;border:1px solid var(--line);background:var(--bg)}
+#menu button{justify-content:flex-start;height:27px;width:100%;padding:0 9px;border-radius:6px}
+#menu button:hover:enabled{background:var(--tint);color:var(--accent)}
+#quit{color:var(--muted);margin-top:7px;position:relative}
+#quit:before{content:"";position:absolute;left:4px;right:4px;top:-4px;height:1px;background:var(--line)}
+#workspace{min-height:0;overflow:auto;flex:1;padding:2px var(--gutter) 14px;overscroll-behavior:contain}
+#footer{flex:none;position:relative;background:var(--bg);border-top:1px solid var(--line);padding:9px var(--gutter) 14px}
+#actions{display:flex;gap:6px}
+#actions button{height:28px;gap:4px;background:var(--soft);font-weight:500;flex:1}
+#actions button:hover:enabled{background:var(--hover)}
+#apply{width:100%;flex:none}
+#actions button.primary,#footer #apply{color:#fff;background:var(--btn);font-weight:550}
+#actions button.primary:hover:enabled,#footer #apply:hover:enabled{background:#424ee8}
+#note{color:var(--sub);font-size:10.5px;line-height:15px;overflow-wrap:anywhere;margin-bottom:8px}
+#note:empty{display:none}
+#note.warn{color:var(--warn)}
+#note:is(.ok,.success,.done){color:var(--success)}
+#restore{width:44px;height:44px;padding:0 4px 0 1px;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-right:0;border-radius:11px 0 0 11px}
+#restore img{width:23px;height:23px}
+#restore:hover{color:var(--accent);background:var(--hover)}
+body.folded{background:transparent}
+@media(max-height:660px){
+ #header{height:30px}
+ #footer{padding-block:7px 9px}
+ #note{margin-bottom:6px}
+}
+@media(min-width:620px){:root{--gutter:22px}}
+
+.segment{display:flex;height:var(--field);background:var(--soft);border-radius:var(--radius);padding:2px;gap:1px;min-width:0}
+.segment button{height:100%;flex:1;border-radius:6px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.segment button[aria-pressed=true]:enabled{background:var(--on);color:var(--txt);box-shadow:0 1px 3px #0002,0 0 0 .5px #00000008;font-weight:550}
+
+.ic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#menu{width:182px}
+#top{padding:2px var(--gutter) 0;flex:none}
+#searchBox{background:var(--soft);border-radius:15px;display:flex;align-items:center;gap:6px;height:26px;color:var(--sub);padding:0 6px 0 8px}
+#searchBox .ic{width:14px;height:14px;stroke-width:2}
+#search{outline:none;flex:1;height:100%;-webkit-appearance:none;color:var(--txt)}
+#searchBox:focus-within{box-shadow:0 0 0 1.5px var(--ring);background:var(--bg)}
+#tabs{margin-top:9px;height:26px}
+.bar{display:flex;align-items:center;gap:6px}
+#top .bar{min-height:36px;gap:5px;margin-right:-4px}
+#catbox{position:relative;display:flex;gap:4px;align-items:center;font-weight:550;height:24px;min-width:0}
+#catbox:has(:focus-visible){outline:1.5px solid var(--ring);border-radius:6px}
+#catText,#names strong,#sub,.tile span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#catbox .ic{width:12px;color:var(--sub)}
+#cats{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#count,#sub{font-size:10.5px;color:var(--sub);font-variant-numeric:tabular-nums}
+#detail button{width:24px;height:24px;color:var(--sub);flex:none}
+#speed{margin-left:auto;padding:3px 5px;color:var(--muted);font-size:10.5px;border-radius:6px;background:var(--soft);font-variant-numeric:tabular-nums}
+#msg{font-size:11px;line-height:1.55;color:var(--accent);padding:3px 0 6px;overflow-wrap:anywhere}
+#msg.warn{color:var(--warn)}
+#workspace{position:relative;padding:0 calc(var(--gutter) - 2px);overflow-x:hidden;overflow-anchor:none;scrollbar-width:none}
+#workspace::-webkit-scrollbar{display:none}
+.tile{flex-direction:column;color:var(--muted);font-size:10.5px}
+.tile:hover:enabled:not([aria-pressed=true]){background:var(--soft)}
+.tile[aria-pressed=true]:enabled{color:var(--accent);background:var(--tint);font-weight:550}
+.tile span{width:100%;text-align:center;line-height:14px}
+.tile .pin{position:absolute;right:3px;top:3px;width:10px;height:10px;fill:#e7970b;stroke:none}
+#empty{text-align:center;padding:clamp(10px,12vh,96px) 6px 20px;color:var(--sub);font-size:11px}
+#empty .ic{width:24px;height:24px;margin-bottom:7px}
+#empty strong{display:block;color:var(--muted);font-size:12px;font-weight:500}
+#empty p{line-height:1.65;margin:5px auto 9px;max-width:250px}
+#emptyAction{margin:0 auto;height:26px;color:var(--accent);padding:0 10px}
+#footer{padding-block:0 7px}
+#names{min-width:0;flex:1}
+#detail{height:53px;gap:4px;margin-right:-4px}
+#thumb{height:36px;width:34px;flex:none;display:grid;place-items:center;margin-right:3px}
+#sub{margin-top:1px}
+#star[aria-pressed=true] .ic{color:#e7970b;fill:currentColor}
+#sizing{margin:2px 0 9px}
+#sizing .segment{flex:1}
+#sizing button{font-size:10.5px}
+#sizing label{display:flex;align-items:center;color:var(--sub);gap:3px;font-size:10.5px;width:72px;padding:0 7px;height:var(--field);background:var(--soft);border-radius:var(--radius)}
+#sizing label:focus-within{background:var(--bg);box-shadow:0 0 0 1.5px var(--ring)}
+#size{flex:1;text-align:right;color:var(--txt);outline:0}
+#actions #insert{flex:2.2}
+#license{justify-content:space-between;gap:0;margin-top:5px}
+#license button{height:21px;color:var(--sub);font-size:10px}
+#actions #replace{flex:1.38}
+#actions #copy{flex:none;width:30px}
+#license button:hover{color:var(--accent)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(65px,1fr));gap:4px;padding:1px 0 10px}
+.tile{position:relative;min-width:0;height:70px;gap:5px;padding:5px 3px}
+.art{display:grid;place-items:center;pointer-events:none}
+.art svg{display:block;width:32px;height:32px;overflow:visible}
+.tile .art{width:100%;height:38px}
+#msg{position:absolute;top:124px;z-index:5;background:var(--bg);border:1px solid var(--line);border-radius:8px;left:12px;right:12px;box-shadow:0 2px 9px #0001;padding:6px 10px;text-align:center;pointer-events:none}
+#colorBar{height:24px;margin-bottom:9px;gap:5px;justify-content:space-between}
+#colorBar button{border-radius:50%;width:15px;height:15px;flex:none;background:var(--color);box-shadow:inset 0 0 0 .5px #8883}
+#colorBar #original{width:auto;height:21px;padding:0 5px;border-radius:6px;background:var(--soft);font-size:10px;box-shadow:none}
+#colorBar #original[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+#colorBar [data-ink][aria-pressed=true]{outline:1.5px solid var(--ring);outline-offset:2px}
+#picker{width:18px;height:18px;position:relative;border-radius:50%;background:conic-gradient(#ff6183,#ffc44d,#36db9a,#5882ff,#bd69ef,#ff6183)}
+#ink{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#picker:focus-within,#picker.active{outline:1.5px solid var(--ring);outline-offset:2px}
+#picker:before{position:absolute;width:10px;height:10px;border-radius:50%;content:"";inset:4px;background:var(--choice,var(--bg))}
+dialog{color:var(--txt);border:1px solid var(--line);background:var(--bg);box-shadow:0 8px 30px #0002;width:min(360px,calc(100% - 22px));max-width:none;max-height:90%;border-radius:14px;padding:14px;line-height:1.6}
+dialog::backdrop{background:#10122232}
+dialog .row img{width:31px;height:31px}
+dialog .row div{flex:1}
+dialog .row span{color:var(--sub);font-size:10px}
+dialog button{background:var(--soft);height:25px;padding:0 7px}
+dialog p{margin:10px 0}
+dialog summary{cursor:pointer;color:var(--accent)}
+dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+dialog .links{display:flex;gap:4px;margin-top:12px;font-size:10.5px}
+dialog .links button{flex:1}
+@media(min-width:360px){#grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}#colorBar{justify-content:flex-start;gap:14px}}
+@media(max-height:570px){#footer{padding-block:0 2px}#detail{height:40px}#thumb{width:28px;height:28px}#sizing{margin:2px 0 6px}#tabs{margin-top:5px}}
+@media(max-height:400px){#detail{display:none}#workspace{min-height:78px}#dock{overflow:auto}}
+.tile,#thumb{touch-action:none;cursor:grab;-webkit-user-drag:none}
+body.dragging,body.dragging *{cursor:grabbing!important}
+</style><script>
+function gbyPixel(n){return Math.round(Number(n)*2)/2}
+</script></head><body>
+<button id="restore" hidden aria-label="展开 GBY-Jelly" title="展开 GBY-Jelly"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M10.5 3 5.5 8l5 5"/></svg><img src="icon.png" alt=""></button>
+<main id="dock">
+<header id="header">
+ <strong title="GBY-Jelly">GBY-Jelly</strong>
+ <button id="more" aria-label="更多操作" title="更多操作" aria-controls="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="2.8" cy="8" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="13.2" cy="8" r="1.25"/></svg></button>
+ <button id="fold" aria-label="收起 GBY-Jelly" title="收起 GBY-Jelly" aria-controls="dock"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3.3 2.8 5.1 5.2-5.1 5.2M8 2.8l5.2 5.2L8 13.2"/></svg></button>
+</header>
+<div id="menu" hidden>
+ <button id="motion" aria-pressed="true">✓ 悬停播放</button>
+ <button data-link="source">访问 Made of Jelly ↗</button>
+ <button data-about>关于与版权</button>
+ <button id="quit">关闭 GBY-Jelly</button>
+</div>
+<section id="top">
+ <div id="searchBox"><svg class="ic" aria-hidden="true"><use href="#lens"/></svg><input type="search" id="search" placeholder="搜索图标、英文或拼音" aria-label="搜索图标" autocomplete="off" spellcheck="false"></div>
+ <nav id="tabs" class="segment" aria-label="浏览图标">
+  <button data-tab="all" aria-pressed="true">全部</button><button data-tab="fav">收藏</button><button data-tab="recent">最近</button>
+ </nav>
+ <div class="bar">
+  <label id="catbox"><span id="catText">全部分类</span><svg class="ic" aria-hidden="true"><use href="#down"/></svg><select id="cats" aria-label="选择分类"><option value="">全部分类</option></select></label>
+  <span id="count"></span>
+  <select id="speed" aria-label="动效速度" title="动效速度"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+ </div>
+ <div id="msg" role="status" hidden></div>
+</section>
+<section id="workspace" aria-label="图标列表" tabindex="0">
+ <div id="grid"></div>
+ <div id="empty" hidden><svg class="ic" aria-hidden="true"><use href="#lens"/></svg><strong id="emptyTitle"></strong><p id="emptyNote"></p><button id="emptyAction"></button></div>
+</section>
+<footer id="footer">
+ <div class="bar" id="detail">
+  <div id="thumb" title="拖到画布插入"></div>
+  <div id="names"><strong id="title">请选择图标</strong><div id="sub"></div></div>
+  <button id="play" title="重播动效" aria-label="重播动效"><svg class="ic" aria-hidden="true"><use href="#reload"/></svg></button>
+  <button id="star" aria-label="收藏图标" disabled><svg class="ic" aria-hidden="true"><use href="#favIcon"/></svg></button>
+ </div>
+ <div class="bar" id="sizing"><div class="segment" role="group" aria-label="预设尺寸">
+  <button data-size="16">16</button><button data-size="24">24</button><button data-size="32">32</button><button data-size="48">48</button>
+ </div><label title="图标大小"><input id="size" aria-label="图标大小" type="number" value="24" step="1" min="8" max="4096">px</label></div>
+ <div id="colorBar" class="bar" role="group" aria-label="图标颜色">
+  <button id="original">原色</button>
+  <label id="picker" title="自定义颜色"><input type="color" id="ink" aria-label="自定义颜色" value="#535eff"></label>
+ </div>
+ <div class="bar" id="actions">
+  <button class="primary" id="insert" disabled>插入图标</button>
+  <button id="replace" title="在所选图层范围内居中等比替换" disabled><svg class="ic" aria-hidden="true"><use href="#swap"/></svg>替换</button>
+  <button id="copy" title="复制 SVG" aria-label="复制 SVG" disabled><svg class="ic" aria-hidden="true" viewBox="0 0 20 20"><rect x="7" y="7" width="10.5" height="10.5" rx="2.5"/><path d="M4 13H3a1 1 0 0 1-1-1V4a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1v1"/></svg></button>
+ </div>
+ <div class="bar" id="license">
+   <button data-link="source" title="Minwook Shin · Made of Jelly">Made of Jelly ↗</button>
+   <button data-about>关于与版权</button>
+ </div>
+</footer>
+</main>
+<dialog id="about" aria-label="关于与版权">
+ <div class="row"><img src="icon.png" alt=""><div><strong>GBY-Jelly</strong><br><span>v0.1.0 · Sketch 插件</span></div><button id="done">完成</button></div>
+ <p>293 枚图标及动效来自 Minwook Shin 的 Made of Jelly 0.6.0。GBY 独立开发了这款插件，未经原作者或 Sketch 官方背书。</p>
+ <p>图标与动画采用 MIT 许可，可用于个人及商业项目，也可修改。复制或分发单枚图标、动效或其他实质部分时，请随附原版权声明及完整许可。商标权归各自权利人所有。</p>
+ <p>悬停可预览动效。拖入或插入画布的是可编辑的静态矢量，交付时请保留许可。复制的 SVG 内含许可注释。</p>
+ <details><summary>查看 MIT 许可和第三方声明</summary><pre id="notice"></pre></details>
+ <div class="links"><button data-link="source">访问官网 ↗</button><button data-link="terms">许可原文 ↗</button></div>
+</dialog>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+ <symbol id="lens" viewBox="0 0 20 20"><circle cx="8.8" cy="8.8" r="6.8"/><path d="m14 14 4 4"/></symbol>
+ <symbol id="down" viewBox="0 0 20 20"><path d="m5 8 5 5 5-5"/></symbol>
+ <symbol id="reload" viewBox="0 0 20 20"><path d="M17 8a7 7 0 1 0-.5 5M17 3v5h-5"/></symbol>
+ <symbol id="favIcon" viewBox="0 0 20 20"><path d="M10 1.7 12.6 7 18.5 7.7 14.3 12 15.2 17.9 10 15.2 4.8 17.9 5.7 12 1.5 7.7 7.4 7Z"/></symbol>
+ <symbol id="out" viewBox="0 0 20 20"><path d="M8 4H4a1.5 1.5 0 0 0-1.5 1.5v10A1.5 1.5 0 0 0 4 17h10a1.5 1.5 0 0 0 1.5-1.5v-4M9 11l8-8M11 3h6v6"/></symbol>
+ <symbol id="swap" viewBox="0 0 20 20"><path d="M3 6h14l-4-4M17 14H3l4 4"/></symbol>
+</defs></svg>
+<script src="jelly.js"></script>
+<script src="catalog.js"></script>
+<script src="panel.js"></script>
+<script>(function gbySideResize(){
+ 'use strict';
+ const bridge='jellyView';
+ if(!window.webkit?.messageHandlers?.[bridge]||document.getElementById('gby-resize'))return;
+ const min=248,max=1000, grip=document.createElement('div'),css=document.createElement('style');
+ css.textContent=`
+ #gby-resize{position:fixed;top:0;bottom:0;left:0;width:7px;z-index:2147483646;cursor:ew-resize;touch-action:none;-webkit-user-select:none;user-select:none;outline:0}
+ #gby-resize span{display:none;position:absolute;left:10px;top:var(--y);transform:translateY(-50%);width:max-content;padding:4px 8px;color:#fff;background:#253247ed;border-radius:6px;font:500 11px -apple-system,sans-serif;font-variant-numeric:tabular-nums;pointer-events:none}
+ #gby-resize.dragging span{display:block}
+ body.parked #gby-resize,body:not(.docked).folded #gby-resize{display:none}
+ @media(max-width:90px){#gby-resize{display:none}}
+ `;
+ document.head.append(css);
+ grip.id='gby-resize';grip.tabIndex=0;grip.setAttribute('role','separator');
+ grip.setAttribute('aria-label','调整侧栏宽度');grip.setAttribute('aria-orientation','vertical');
+ grip.setAttribute('aria-valuemin',min);grip.setAttribute('aria-valuemax',max);
+ grip.title='拖动调整宽度，双击恢复 248 pt';
+ const bubble=document.createElement('span');grip.append(bubble);document.body.append(grip);
+ let drag=null,frame=0;
+ const clamp=w=>Math.max(min,Math.min(max,Math.round(w)));
+ function send(w,commit){
+  window.webkit.messageHandlers[bridge].postMessage(JSON.stringify({op:'gbyWidth',width:clamp(w),commit}));
+ }
+ function update(){
+  const width=clamp(innerWidth);
+  bubble.textContent=width+' pt';
+  grip.setAttribute('aria-valuenow',String(width));
+ }
+ function move(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  drag.next=clamp(drag.initial+drag.x-e.screenX);
+  if(!frame)frame=requestAnimationFrame(()=>{
+   frame=0;
+   if(drag&&drag.next!==drag.last){send(drag.next,false);drag.last=drag.next}
+  });
+ }
+ function finish(e,revert=false){
+  if(!drag||(e&&e.pointerId!==drag.id))return;
+  const old=drag;drag=null;
+  cancelAnimationFrame(frame);frame=0;
+  grip.classList.remove('dragging');
+  if(grip.hasPointerCapture(old.id))grip.releasePointerCapture(old.id);
+  if(old.next!==old.initial||old.last!==old.initial)send(revert?old.initial:old.next,true);
+ }
+ grip.addEventListener('pointerdown',e=>{
+  if(drag||e.button!==0||!e.isPrimary)return;
+  e.preventDefault();e.stopPropagation();
+  grip.setPointerCapture(e.pointerId);
+  drag={x:e.screenX,id:e.pointerId,initial:innerWidth,last:innerWidth,next:innerWidth};
+  grip.style.setProperty('--y',Math.min(innerHeight-20,Math.max(20,e.clientY))+'px');
+  grip.classList.add('dragging');update()
+ });
+ grip.addEventListener('pointermove',move);
+ grip.addEventListener('pointerup',e=>{move(e);finish(e)});
+ grip.addEventListener('pointercancel',e=>finish(e,true));
+ grip.addEventListener('lostpointercapture',e=>finish(e));
+ window.addEventListener('blur',()=>finish(null));
+ window.addEventListener('keydown',e=>{
+  if(drag&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();finish(null,true);return}
+  if(e.target!==grip||drag)return;
+  let width=innerWidth;
+  if(e.key==='ArrowLeft')width+=e.shiftKey?40:8;
+  else if(e.key==='ArrowRight')width-=e.shiftKey?40:8;
+  else if(e.key==='Home')width=min;
+  else if(e.key==='End')width=max;
+  else return;
+  e.stopImmediatePropagation();e.preventDefault();send(width,true)
+ },true);
+ grip.addEventListener('dblclick',e=>{e.preventDefault();e.stopPropagation();send(min,true)});
+ window.addEventListener('resize',update);update();
+
+})();
+</script></body></html>

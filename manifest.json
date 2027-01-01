@@ -1,0 +1,32 @@
+{
+  "name": "GBY-Jelly",
+  "identifier": "local.gby.sketch.jelly",
+  "version": "0.1.0",
+  "author": "GBY",
+  "description": "293 枚 Made of Jelly 动态图标，悬停预览，插入可编辑矢量。图标及动效由 Minwook Shin 创作，采用 MIT 许可。",
+  "icon": "icon.png",
+  "commands": [
+    {
+      "name": "果冻动态图标",
+      "identifier": "jelly.open",
+      "script": "main.js",
+      "handler": "onRun"
+    },
+    {
+      "name": "关闭面板",
+      "identifier": "jelly.close",
+      "script": "main.js",
+      "handler": "onClose"
+    }
+  ],
+  "menu": {
+    "title": "GBY-Jelly",
+    "items": [
+      "jelly.open",
+      "-",
+      "jelly.close"
+    ]
+  },
+  "homepage": "https://github.com/22646998/GBY-Jelly",
+  "appcast": "https://raw.githubusercontent.com/22646998/GBY-Jelly/main/appcast.json"
+}
