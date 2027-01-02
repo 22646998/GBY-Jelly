@@ -1,3 +1,5 @@
+> **建议先安装 [GBY-Plugin Shelf 插件快捷栏](https://github.com/22646998/GBY-Plugin-Shelf/releases/latest)**，方便在 Sketch 画布右侧快速打开和切换已安装的插件。本插件也可单独使用。
+
 # GBY-Jelly · 果冻动态图标
 
 在 Sketch 里浏览 **293 枚** [Made of Jelly](https://madeofjelly.com/) 图标。鼠标移到图标上，预览它自己的动效。拖到画布上，得到可以继续编辑的静态矢量图层。
